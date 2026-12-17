@@ -883,3 +883,37 @@ body {
     color: #fff;
   }
 }
+
+
+/* ---------- Mobile Fit for History & Invoices ---------- */
+@media (max-width: 640px) {
+  .page { padding: 16px 12px 92px; }
+  .page-head h1 { font-size: 24px; }
+  .page-head .actions { width: 100%; }
+  .page-head .actions .btn { flex: 1; }
+
+  .stats {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  .filters {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .filters .grow { grid-column: 1 / -1; }
+
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hist-item {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 10px 6px;
+  }
+  .hist-info { min-width: 140px; }
+  .hist-amt { margin-left: auto; }
+}
