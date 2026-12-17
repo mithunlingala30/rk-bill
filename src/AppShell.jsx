@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, useLocation, Link } from 'react-router-dom';
-import { Download, FileSpreadsheet, FileText, LogOut, Settings as Cog } from 'lucide-react';
+import { Download, FileSpreadsheet, FileText, LogOut, Settings as Cog, User } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { STEPS } from './steps';
 import ProfileHistory from './components/ProfileHistoryModal';
@@ -116,12 +116,16 @@ export default function AppShell() {
       </main>
 
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
-        {STEPS.map((s, i) => (
+        {STEPS.slice(0, 4).map((s, i) => (
           <NavLink key={s.path} to={s.path} end className={({ isActive }) => `mob-tab ${isActive ? 'active' : ''}`}>
             <span className="mob-tab-n">{i + 1}</span>
             <span className="mob-tab-lbl">{s.title}</span>
           </NavLink>
         ))}
+        <NavLink to="/app/history" className={({ isActive }) => `mob-tab ${isActive ? 'active' : ''}`}>
+          <span className="mob-tab-n"><User size={13} /></span>
+          <span className="mob-tab-lbl">Profile</span>
+        </NavLink>
       </nav>
     </div>
   );
