@@ -217,55 +217,111 @@ export function amountInWords(amount) {
   return `${out} Only`;
 }
 
+function drawAncientScroll(doc) {
+  const w = doc.internal.pageSize.getWidth();
+  const h = doc.internal.pageSize.getHeight();
+  const scrollLeft = 10;
+  const scrollW = w - 20;
+
+  // Cloth / parchment body
+  doc.setFillColor(248, 238, 214);
+  doc.rect(scrollLeft, 12, scrollW, h - 28, 'F');
+
+  // Subtle woven double border
+  doc.setDrawColor(186, 145, 82);
+  doc.setLineWidth(0.6);
+  doc.rect(scrollLeft + 3, 16, scrollW - 6, h - 36);
+  doc.setLineWidth(0.25);
+  doc.rect(scrollLeft + 5, 18, scrollW - 10, h - 40);
+}
+
+function drawScrollSticks(doc) {
+  const w = doc.internal.pageSize.getWidth();
+  const h = doc.internal.pageSize.getHeight();
+  const drawStick = (y) => {
+    doc.setFillColor(110, 67, 35);
+    doc.roundedRect(5, y, w - 10, 6, 2, 2, 'F');
+    doc.setFillColor(156, 102, 58);
+    doc.rect(7, y + 1.2, w - 14, 1.5, 'F');
+    [3, w - 7].forEach((kx) => {
+      doc.setFillColor(74, 43, 20);
+      doc.roundedRect(kx, y - 1.5, 4, 9, 1.2, 1.2, 'F');
+      doc.setFillColor(211, 160, 44);
+      doc.rect(kx + 1, y - 0.5, 2, 7, 'F');
+    });
+  };
+  drawStick(7);
+  drawStick(h - 17);
+}
+
 export async function downloadInvoicePdf(inv, business) {
   const { jsPDF, autoTable } = await libs();
   const logo = await logoDataUrl();
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const w = doc.internal.pageSize.getWidth();
-  letterhead(doc, business, logo);
+  drawAncientScroll(doc);
 
-  doc.setFont('helvetica', 'bold');
+  // Business header inside scroll
+  if (logo) doc.addImage(logo, 'PNG', 20, 21, 22, 13);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(74, 43, 20);
+  doc.text(business.name || 'Raadha Krishna Oil Mill', 46, 26);
+  doc.setFont('times', 'italic');
+  doc.setFontSize(9);
+  doc.setTextColor(120, 90, 55);
+  if (business.tagline) doc.text(business.tagline, 46, 31);
+  doc.setFont('times', 'normal');
+  doc.setFontSize(8.5);
+  const addr = [business.address, business.phone, business.email].filter(Boolean).join('  |  ');
+  if (addr) doc.text(addr, 46, 35.5);
+
+  doc.setDrawColor(186, 145, 82);
+  doc.setLineWidth(0.4);
+  doc.line(20, 40, w - 20, 40);
+
+  doc.setFont('times', 'bold');
   doc.setFontSize(22);
-  doc.setTextColor(...FOREST);
-  doc.text('INVOICE', 12, 56);
+  doc.setTextColor(74, 43, 20);
+  doc.text('INVOICE', 20, 52);
   const statusColor = inv.status === 'paid' ? [47, 122, 80] : inv.status === 'cancelled' ? RED : [180, 110, 20];
   doc.setFontSize(10);
   doc.setTextColor(...statusColor);
-  doc.text(inv.status.toUpperCase(), 12, 62);
+  doc.text(inv.status.toUpperCase(), 20, 58);
 
   const meta = [['Invoice no.', invLabel(inv.no)], ['Date', fmtDateTime(inv.date)], ['Payment', inv.method]];
   meta.forEach(([k, v], i) => {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(...MUTED);
-    doc.text(k, w - 62, 52 + i * 6);
+    doc.text(k, w - 68, 48 + i * 6);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...INK);
-    doc.text(v, w - 12, 52 + i * 6, { align: 'right' });
+    doc.text(v, w - 20, 48 + i * 6, { align: 'right' });
   });
 
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.3);
-  doc.line(12, 70, w - 12, 70);
+  doc.line(20, 66, w - 20, 66);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(...MUTED);
-  doc.text('Billed to', 12, 77);
+  doc.text('Billed to', 20, 73);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(...INK);
-  doc.text(inv.customer.name, 12, 83.5);
+  doc.text(inv.customer.name, 20, 79.5);
   if (inv.customer.phone) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
-    doc.text(`Phone: ${inv.customer.phone}`, 12, 89.5);
+    doc.text(`Phone: ${inv.customer.phone}`, 20, 85.5);
   }
 
   autoTable(doc, {
-    startY: 96,
+    startY: 92,
     head: [['#', 'Item', 'Qty', 'Unit', 'Rate', 'Amount']],
     body: inv.items.map((it, i) => [i + 1, it.name, num(it.qty, 2), it.unit, inrPlain(it.rate), inrPlain(it.qty * it.rate)]),
-    margin: { left: 12, right: 12, bottom: 20 },
+    margin: { left: 20, right: 20, bottom: 26 },
     theme: 'grid',
     styles: { fontSize: 9.5, cellPadding: 2.6, lineColor: [213, 220, 210], lineWidth: 0.2, textColor: INK },
     headStyles: { fillColor: FOREST, textColor: 255 },
@@ -281,45 +337,45 @@ export async function downloadInvoicePdf(inv, business) {
     doc.addPage();
     y = 20;
   }
-  const lx = w - 82;
+  const lx = w - 90;
   const line = (label, value, bold) => {
     doc.setFont('helvetica', bold ? 'bold' : 'normal');
     doc.setFontSize(10);
     doc.setTextColor(...(bold ? FOREST : INK));
     doc.text(label, lx, y);
-    doc.text(value, w - 12, y, { align: 'right' });
+    doc.text(value, w - 20, y, { align: 'right' });
     y += 6.5;
   };
   line('Subtotal', inrPlain(inv.subtotal));
   if (inv.discount) line('Discount', `- ${inrPlain(inv.discount)}`);
   if (inv.gstRate) line(`GST (${inv.gstRate}%)`, inrPlain(inv.gst));
   doc.setFillColor(...FOREST);
-  doc.roundedRect(lx - 3, y - 4.5, w - 12 - lx + 3 + 0, 10, 1.5, 1.5, 'F');
+  doc.roundedRect(lx - 3, y - 4.5, w - 20 - lx + 3, 10, 1.5, 1.5, 'F');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(255, 255, 255);
   doc.text('Grand total', lx, y + 2);
-  doc.text(inrPlain(inv.total), w - 15, y + 2, { align: 'right' });
+  doc.text(inrPlain(inv.total), w - 22, y + 2, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(...MUTED);
-  doc.text('Amount in words', 12, y - 7);
+  doc.text('Amount in words', 20, y - 7);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...INK);
-  doc.text(doc.splitTextToSize(amountInWords(inv.total), lx - 20), 12, y - 2);
+  doc.text(doc.splitTextToSize(amountInWords(inv.total), lx - 28), 20, y - 2);
 
   y += 24;
   doc.setDrawColor(...MUTED);
   doc.setLineWidth(0.2);
-  doc.line(w - 70, y + 10, w - 12, y + 10);
+  doc.line(w - 78, y + 10, w - 20, y + 10);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(...MUTED);
-  doc.text(`For ${business.name}`, w - 12, y + 4, { align: 'right' });
-  doc.text('Authorised signatory', w - 12, y + 15, { align: 'right' });
+  doc.text(`For ${business.name}`, w - 20, y + 4, { align: 'right' });
+  doc.text('Authorised signatory', w - 20, y + 15, { align: 'right' });
   doc.setFont('helvetica', 'italic');
-  doc.text('Goods once sold will not be taken back. Thank you for your business.', 12, y + 15);
+  doc.text('Goods once sold will not be taken back. Thank you for your business.', 20, y + 15);
 
   if (inv.status === 'cancelled') {
     doc.setTextColor(230, 200, 195);
@@ -327,7 +383,7 @@ export async function downloadInvoicePdf(inv, business) {
     doc.setFontSize(70);
     doc.text('CANCELLED', w / 2, 170, { align: 'center', angle: 35 });
   }
-  footer(doc, business);
+  drawScrollSticks(doc);
   saveBlob(doc.output('blob'), `Invoice-${invLabel(inv.no)}.pdf`);
 }
 

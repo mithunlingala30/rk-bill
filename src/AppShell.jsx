@@ -2,6 +2,7 @@ import { NavLink, Route, Routes, useLocation, Link } from 'react-router-dom';
 import { Download, FileSpreadsheet, FileText, LogOut, Settings as Cog } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { STEPS } from './steps';
+import ProfileHistory from './components/ProfileHistoryModal';
 import { useStore } from './store/StoreProvider';
 import { num, inr } from './lib/format';
 import { downloadFullWorkbook } from './lib/export/excel';
@@ -12,6 +13,7 @@ import Bottling from './pages/Bottling';
 import Billing from './pages/Billing';
 import Invoices from './pages/Invoices';
 import Settings from './pages/Settings';
+import HistoryPage from './pages/History';
 
 function figure(i, t) {
   return [
@@ -98,6 +100,9 @@ export default function AppShell() {
       </aside>
 
       <main className="page app-main" key={loc.pathname}>
+        <div className="top-corner-bar">
+          <ProfileHistory />
+        </div>
         <Routes>
           <Route index element={<Home />} />
           <Route path="grinding" element={<Grinding />} />
@@ -105,9 +110,19 @@ export default function AppShell() {
           <Route path="billing" element={<Billing />} />
           <Route path="invoices" element={<Invoices />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="history" element={<HistoryPage />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
+
+      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        {STEPS.map((s, i) => (
+          <NavLink key={s.path} to={s.path} end className={({ isActive }) => `mob-tab ${isActive ? 'active' : ''}`}>
+            <span className="mob-tab-n">{i + 1}</span>
+            <span className="mob-tab-lbl">{s.title}</span>
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 }
