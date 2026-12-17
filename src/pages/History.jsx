@@ -8,15 +8,49 @@ import { inr, num } from '../lib/format';
 import { downloadInvoicePdf } from '../lib/export/pdf';
 import { PageHead } from '../components/ui';
 
+function drawHistoryScroll(doc) {
+  const w = doc.internal.pageSize.getWidth();
+  const h = doc.internal.pageSize.getHeight();
+  doc.setFillColor(248, 238, 214);
+  doc.rect(10, 12, w - 20, h - 28, 'F');
+  doc.setDrawColor(186, 145, 82);
+  doc.setLineWidth(0.6);
+  doc.rect(13, 16, w - 26, h - 36);
+  doc.setLineWidth(0.25);
+  doc.rect(15, 18, w - 30, h - 40);
+}
+
+function drawHistorySticks(doc) {
+  const w = doc.internal.pageSize.getWidth();
+  const h = doc.internal.pageSize.getHeight();
+  [7, h - 17].forEach((y) => {
+    doc.setFillColor(110, 67, 35);
+    doc.roundedRect(5, y, w - 10, 6, 2, 2, 'F');
+    doc.setFillColor(156, 102, 58);
+    doc.rect(7, y + 1.2, w - 14, 1.5, 'F');
+    [3, w - 7].forEach((kx) => {
+      doc.setFillColor(74, 43, 20);
+      doc.roundedRect(kx, y - 1.5, 4, 9, 1.2, 1.2, 'F');
+      doc.setFillColor(211, 160, 44);
+      doc.rect(kx + 1, y - 0.5, 2, 7, 'F');
+    });
+  });
+}
+
 function downloadItemPdf(ev) {
   const doc = new jsPDF();
+  const w = doc.internal.pageSize.getWidth();
+  drawHistoryScroll(doc);
+  doc.setFont('times', 'bold');
   doc.setFontSize(18);
-  doc.text('Raadha Krishna Oil Mill', 14, 20);
+  doc.setTextColor(74, 43, 20);
+  doc.text('Raadha Krishna Oil Mill', 20, 28);
+  doc.setFont('times', 'normal');
   doc.setFontSize(11);
-  doc.setTextColor(100);
-  doc.text('Transaction / Activity Receipt', 14, 28);
-  doc.setDrawColor(210);
-  doc.line(14, 33, 196, 33);
+  doc.setTextColor(120, 90, 55);
+  doc.text('Transaction / Activity Receipt', 20, 35);
+  doc.setDrawColor(186, 145, 82);
+  doc.line(20, 40, w - 20, 40);
 
   doc.setTextColor(20);
   doc.setFontSize(12);
@@ -27,14 +61,15 @@ function downloadItemPdf(ev) {
     ['Details', ev.sub],
     ['Amount / Qty', ev.amount],
   ];
-  let y = 44;
+  let y = 52;
   rows.forEach(([k, v]) => {
-    doc.setFont(undefined, 'bold');
-    doc.text(`${k}:`, 14, y);
-    doc.setFont(undefined, 'normal');
-    doc.text(String(v), 58, y);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`${k}:`, 20, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(String(v), 62, y);
     y += 10;
   });
+  drawHistorySticks(doc);
   doc.save(`RK-${ev.id}.pdf`);
 }
 
@@ -62,20 +97,31 @@ async function exportReportExcel(rows, dateLabel) {
 
 function exportReportPdf(rows, dateLabel) {
   const doc = new jsPDF();
+  drawHistoryScroll(doc);
+  doc.setFont('times', 'bold');
   doc.setFontSize(16);
-  doc.text('Raadha Krishna Oil Mill - History Report', 14, 18);
-  doc.setFontSize(10.5);
+  doc.setTextColor(74, 43, 20);
+  doc.text('Raadha Krishna Oil Mill - History Report', 20, 28);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
   doc.setTextColor(100);
-  doc.text(`Scope: ${dateLabel === 'All-Dates' ? 'All Dates' : dateLabel} | Total entries: ${rows.length}`, 14, 25);
+  doc.text(`Scope: ${dateLabel === 'All-Dates' ? 'All Dates' : dateLabel} | Total entries: ${rows.length}`, 20, 35);
 
   autoTable(doc, {
-    startY: 31,
+    startY: 41,
+    margin: { left: 20, right: 20, top: 22, bottom: 26 },
     head: [['Date', 'Category', 'Activity', 'Details', 'Amount / Qty']],
     body: rows.map((r) => [r.date || '-', r.type.toUpperCase(), r.title, r.sub, r.amount]),
     styles: { fontSize: 9 },
     headStyles: { fillColor: [23, 56, 43] },
+    alternateRowStyles: { fillColor: [247, 249, 245] },
   });
 
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    drawHistorySticks(doc);
+  }
   doc.save(`RK-History-${dateLabel}.pdf`);
 }
 
