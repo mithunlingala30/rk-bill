@@ -917,3 +917,73 @@ body {
   .hist-info { min-width: 140px; }
   .hist-amt { margin-left: auto; }
 }
+
+
+/* ---------- Stylish Date Selection Bar ---------- */
+.date-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(23, 56, 43, 0.04), rgba(211, 160, 44, 0.06));
+  border: 1px solid var(--line);
+}
+
+.date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.date-pill:focus-within {
+  border-color: var(--forest-2);
+  box-shadow: 0 0 0 3px rgba(47, 122, 80, 0.14);
+}
+
+.date-pill-ic {
+  color: var(--forest);
+  flex: none;
+}
+
+.date-pill-input {
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.date-pill-clear {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--bg);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.date-pill-clear:hover {
+  background: var(--forest);
+  color: #fff;
+}
+
+.date-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

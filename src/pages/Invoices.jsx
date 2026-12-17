@@ -11,8 +11,7 @@ export default function Invoices() {
   const { state, derived: d, actions, notify, isAdmin, userId, busy } = useStore();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [date, setDate] = useState('');
   const [openId, setOpenId] = useState(null);
   const t = d.totals;
 
@@ -20,10 +19,13 @@ export default function Invoices() {
     const text = `${invLabel(i.no)} ${i.customer.name} ${i.customer.phone}`.toLowerCase();
     if (q && !text.includes(q.toLowerCase())) return false;
     if (status !== 'all' && i.status !== status) return false;
-    if (from && parseDate(i.date) < parseDate(from)) return false;
-    if (to && parseDate(i.date) > new Date(`${to}T23:59:59`)) return false;
+    if (date) {
+      const dt = parseDate(i.date);
+      const key = dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}` : String(i.date || '').slice(0, 10);
+      if (key !== date) return false;
+    }
     return true;
-  }), [state.invoices, q, status, from, to]);
+  }), [state.invoices, q, status, date]);
 
   const ds = invoicesDataset(state, list);
   const items = invoiceItemsDataset(state, list);
@@ -49,8 +51,7 @@ export default function Invoices() {
           <select className="input" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
             <option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option>
           </select>
-          <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
-          <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
+          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Filter by date" />
         </div>
         <DataTable ds={ds} onRowClick={(r) => setOpenId(r.id)}
           render={{ status: (r) => <Badge status={r.status} /> }}

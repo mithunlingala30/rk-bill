@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, Calendar, Download, FileSpreadsheet, FileText, Package } from 'lucide-react';
+import { ArrowDownLeft, Calendar, Download, FileSpreadsheet, FileText, Package, X } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useStore } from '../store/StoreProvider';
-import { inr } from '../lib/format';
+import { fmtDateTime, inr, parseDate, todayStr } from '../lib/format';
 import { downloadInvoicePdf } from '../lib/export/pdf';
 import { PageHead } from '../components/ui';
 
@@ -94,15 +94,22 @@ export default function HistoryPage() {
 
   const events = useMemo(() => {
     return (state.invoices || [])
-      .map((inv) => ({
-        id: `inv-${inv.id}`,
-        title: inv.customer?.name || (typeof inv.customer === 'string' ? inv.customer : 'Walk-in Customer'),
-        sub: `Bill #${inv.id} · ${inv.date || ''}`,
-        amount: `+${inr(inv.total || 0)}`,
-        date: inv.date || '',
-        invoice: inv,
-      }))
-      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      .map((inv) => {
+        const d = parseDate(inv.date);
+        const dateKey = d
+          ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+          : String(inv.date || '').slice(0, 10);
+        return {
+          id: `inv-${inv.id}`,
+          title: inv.customer?.name || (typeof inv.customer === 'string' ? inv.customer : 'Walk-in Customer'),
+          sub: `Bill #${inv.no || inv.id} · ${fmtDateTime(inv.date) || ''}`,
+          amount: `+${inr(inv.total || 0)}`,
+          date: dateKey,
+          rawDate: inv.date || '',
+          invoice: inv,
+        };
+      })
+      .sort((a, b) => String(b.rawDate || '').localeCompare(String(a.rawDate || '')));
   }, [state.invoices]);
 
   const filtered = useMemo(() => {
@@ -139,21 +146,38 @@ export default function HistoryPage() {
       </PageHead>
 
       <div className="card">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 14 }}>
-          <Calendar size={16} style={{ color: 'var(--muted)' }} />
-          <input
-            type="date"
-            className="input"
-            style={{ width: 'auto', minHeight: 38, padding: '6px 10px' }}
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            aria-label="Filter by date"
-          />
-          {selectedDate && (
-            <button type="button" className="btn sm" onClick={() => setSelectedDate('')}>
+        <div className="date-bar">
+          <div className="date-pill">
+            <Calendar size={16} className="date-pill-ic" />
+            <input
+              type="date"
+              className="date-pill-input"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              aria-label="Filter by date"
+            />
+            {selectedDate && (
+              <button type="button" className="date-pill-clear" onClick={() => setSelectedDate('')} aria-label="Clear date">
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="date-quick">
+            <button type="button" className={`chip ${selectedDate === '' ? 'on' : ''}`} onClick={() => setSelectedDate('')}>
               All dates
             </button>
-          )}
+            <button type="button" className={`chip ${selectedDate === todayStr() ? 'on' : ''}`} onClick={() => setSelectedDate(todayStr())}>
+              Today
+            </button>
+            <button
+              type="button"
+              className={`chip ${selectedDate === new Date(Date.now() - 86400000).toISOString().slice(0, 10) ? 'on' : ''}`}
+              onClick={() => setSelectedDate(new Date(Date.now() - 86400000).toISOString().slice(0, 10))}
+            >
+              Yesterday
+            </button>
+          </div>
         </div>
 
         {filtered.length === 0 ? (
